@@ -1,0 +1,71 @@
+
+# Shared infrastructure stack (run once per VPS)
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: vi-commerce-postgres
+    restart: always
+    logging: *default-logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vicommerce}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_BIND_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vicommerce}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - vi-network
+    deploy:
+      resources:
+        limits:
+          memory: ${POSTGRES_MEMORY_LIMIT:-2G}
+          cpus: '${POSTGRES_CPU_LIMIT:-2.0}'
+
+  redis:
+    image: redis:7-alpine
+    container_name: vi-commerce-redis
+    restart: always
+    logging: *default-logging
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_BIND_IP:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vi-network
+    deploy:
+      resources:
+        limits:
+          memory: ${REDIS_MEMORY_LIMIT:-512M}
+          cpus: '${REDIS_CPU_LIMIT:-1.0}'
+
+networks:
+  vi-network:
+    name: vi-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: vi_postgres_data
+    driver: local
+  redis_data:
+    name: vi_redis_data
+    driver: local

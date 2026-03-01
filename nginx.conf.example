@@ -1,0 +1,169 @@
+# ===================================
+# NGINX REVERSE PROXY CONFIGURATION
+# ===================================
+# This nginx configuration handles SSL/TLS termination and proxies to Docker containers
+#
+# Installation on Server:
+# 1. Install nginx: sudo apt install nginx
+# 2. Copy this file: sudo cp nginx.conf.example /etc/nginx/sites-available/vi-commerce
+# 3. Edit domains and SSL paths
+# 4. Enable site: sudo ln -s /etc/nginx/sites-available/vi-commerce /etc/nginx/sites-enabled/
+# 5. Test config: sudo nginx -t
+# 6. Reload nginx: sudo systemctl reload nginx
+#
+# SSL Certificate:
+# - Use Let's Encrypt: sudo certbot --nginx -d yourdomain.com -d admin.yourdomain.com
+# - Or use self-signed for testing: sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+#   -keyout /etc/ssl/private/nginx-selfsigned.key -out /etc/ssl/certs/nginx-selfsigned.crt
+
+# ===================================
+# STORE 1 - BACKEND (Admin Dashboard)
+# ===================================
+upstream store1-backend {
+    # Access container via host's localhost (container binds to 127.0.0.1:9001)
+    server 127.0.0.1:9001;
+}
+
+server {
+    listen 80;
+    server_name admin-store1.yourdomain.com;
+
+    # Redirect HTTP to HTTPS
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name admin-store1.yourdomain.com;
+
+    # SSL Configuration
+    ssl_certificate /etc/letsencrypt/live/admin-store1.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/admin-store1.yourdomain.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    # Security Headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # Logs
+    access_log /var/log/nginx/store1-backend-access.log;
+    error_log /var/log/nginx/store1-backend-error.log;
+
+    # Client body size (for file uploads)
+    client_max_body_size 100M;
+
+    # Proxy to backend container
+    location / {
+        proxy_pass http://store1-backend;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+
+        # Timeouts
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+
+    # Static files with caching
+    location /static/ {
+        proxy_pass http://store1-backend/static/;
+        proxy_cache_valid 200 1y;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}
+
+# ===================================
+# STORE 1 - STOREFRONT
+# ===================================
+upstream store1-storefront {
+    # Access container via host's localhost (container binds to 127.0.0.1:8001)
+    server 127.0.0.1:8001;
+}
+
+server {
+    listen 80;
+    server_name store1.yourdomain.com;
+
+    # Redirect HTTP to HTTPS
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name store1.yourdomain.com;
+
+    # SSL Configuration
+    ssl_certificate /etc/letsencrypt/live/store1.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/store1.yourdomain.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    # Security Headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # Logs
+    access_log /var/log/nginx/store1-storefront-access.log;
+    error_log /var/log/nginx/store1-storefront-error.log;
+
+    # Proxy to storefront container
+    location / {
+        proxy_pass http://store1-storefront;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+
+        # Timeouts
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+
+    # Next.js static files
+    location /_next/static/ {
+        proxy_pass http://store1-storefront/_next/static/;
+        proxy_cache_valid 200 1y;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}
+
+# ===================================
+# NOTES FOR MULTI-STORE SETUP
+# ===================================
+# For Store 2, 3, etc., duplicate the above configuration blocks and change:
+# - upstream name: store2-backend, store2-storefront
+# - upstream server: Match the BACKEND_PORT and STOREFRONT_PORT from each store's .env
+# - server_name: admin-store2.yourdomain.com, store2.yourdomain.com
+# - SSL certificate paths
+# - Log file paths
+#
+# Example for Store 2 (using ports 9002/8002):
+# upstream store2-backend {
+#     server 127.0.0.1:9002;
+# }
+# upstream store2-storefront {
+#     server 127.0.0.1:8002;
+# }
+# server {
+#     listen 443 ssl http2;
+#     server_name admin-store2.yourdomain.com;
+#     ...
+# }

@@ -1,0 +1,89 @@
+# ===================================
+# DEPENDABOT CONFIGURATION
+# ===================================
+# Dependabot automatically checks for dependency updates and creates pull requests
+# GitHub Docs: https://docs.github.com/en/code-security/dependabot
+#
+# This configuration monitors:
+# 1. Docker base images (node:20-alpine) in Dockerfiles
+# 2. GitHub Actions (if you add workflows later)
+
+version: 2
+updates:
+  # ===================================
+  # DOCKER BASE IMAGES
+  # ===================================
+  # Monitors: node:20-alpine in Dockerfiles
+  # Will create PRs when new patch versions are available (e.g., 20.10.0 -> 20.11.0)
+
+  - package-ecosystem: "docker"
+    directory: "/vi-commerce"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "docker"
+      include: "scope"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "docker"
+    directory: "/vi-commerce-storefront"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "docker"
+      include: "scope"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  # ===================================
+  # GITHUB ACTIONS (Optional - for future)
+  # ===================================
+  # Uncomment if you add GitHub Actions workflows later
+  # - package-ecosystem: "github-actions"
+  #   directory: "/"
+  #   schedule:
+  #     interval: "weekly"
+  #   labels:
+  #     - "dependencies"
+  #     - "github-actions"
+
+# ===================================
+# HOW IT WORKS
+# ===================================
+# 1. Every Monday at 9 AM, Dependabot checks for updates
+# 2. If updates are found, it creates pull requests automatically
+# 3. Each PR includes:
+#    - What changed (version bump)
+#    - Release notes from the package
+#    - Compatibility score
+# 4. You review and merge the PR (or close if not needed)
+# 5. Dependabot will rebase PRs if conflicts occur
+#
+# IMPORTANT NOTES:
+# - Dependabot only works on GitHub repositories
+# - Push this file to your repo: git add .github/dependabot.yml && git commit -m "Add Dependabot configuration"
+# - Enable Dependabot in repo settings: Settings > Security > Dependabot (should be enabled by default)
+# - First check happens within 24 hours of pushing this file
+# - PRs are created with base branch = default branch (main/master)
+#
+# MANAGING DEPENDABOT:
+# - Close a PR to ignore that update version
+# - Comment "@dependabot ignore this major version" to ignore all major versions
+# - Comment "@dependabot ignore this minor version" to ignore all minor versions
+# - Comment "@dependabot rebase" to force rebase a PR
+# - Adjust open-pull-requests-limit if you get too many PRs

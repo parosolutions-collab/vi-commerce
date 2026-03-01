@@ -1,0 +1,108 @@
+# ===================================
+# DEPENDENCIES
+# ===================================
+node_modules
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+.pnpm-store
+
+# ===================================
+# BUILD ARTIFACTS
+# ===================================
+dist
+.next
+.cache
+*.tsbuildinfo
+.medusa
+
+# ===================================
+# ENVIRONMENT FILES
+# ===================================
+.env
+.env.*
+!.env.example
+
+# ===================================
+# GIT
+# ===================================
+.git
+.gitignore
+.gitattributes
+
+# ===================================
+# DOCKER
+# ===================================
+Dockerfile
+Dockerfile.*
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml
+
+# ===================================
+# IDE & EDITORS
+# ===================================
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.editorconfig
+
+# ===================================
+# OS FILES
+# ===================================
+.DS_Store
+Thumbs.db
+*.tmp
+
+# ===================================
+# LOGS
+# ===================================
+logs
+*.log
+
+# ===================================
+# TESTING
+# ===================================
+coverage
+.nyc_output
+test
+tests
+*.test.ts
+*.test.js
+*.spec.ts
+*.spec.js
+
+# ===================================
+# UPLOADS
+# ===================================
+# These will be in Docker volumes
+uploads
+uploads/*
+
+# ===================================
+# DOCUMENTATION
+# ===================================
+README.md
+CHANGELOG.md
+LICENSE
+*.md
+!package.json
+
+# ===================================
+# CI/CD
+# ===================================
+.github
+.gitlab-ci.yml
+.circleci
+azure-pipelines.yml
+
+# ===================================
+# MISC
+# ===================================
+.npm
+.yarn
+.eslintcache
+.prettierignore
+.eslintignore

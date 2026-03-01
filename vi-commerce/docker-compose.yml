@@ -1,0 +1,69 @@
+
+# Backend app stack (per-store deployment)
+# Uses shared infra created by root docker-compose.yml
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${STORE_NAME:-vi-commerce}-backend:prod
+    container_name: ${STORE_NAME:-vi-commerce}-backend
+    restart: always
+    logging: *default-logging
+    environment:
+      STORE_NAME: ${STORE_NAME:-vi-commerce}
+      DATABASE_URL: ${DATABASE_URL_DOCKER:-postgres://${POSTGRES_USER:-vicommerce}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@vi-commerce-postgres:5432/${STORE_NAME:-vi-commerce}?sslmode=${DATABASE_SSLMODE:-disable}}
+      REDIS_URL: ${REDIS_URL_DOCKER:-redis://vi-commerce-redis:6379}
+      STORE_CORS: ${STORE_CORS:-http://localhost:8000}
+      ADMIN_CORS: ${ADMIN_CORS:-http://localhost:9000}
+      AUTH_CORS: ${AUTH_CORS:-http://localhost:9000,http://localhost:8000}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET is required}
+      NODE_ENV: ${NODE_ENV:-production}
+      MEDUSA_ADMIN_ONBOARDING_TYPE: ${MEDUSA_ADMIN_ONBOARDING_TYPE:-default}
+      MEDUSA_ADMIN_BACKEND_URL: ${MEDUSA_ADMIN_BACKEND_URL:-http://localhost:9000}
+      MEDUSA_BACKEND_URL: ${MEDUSA_BACKEND_URL:-http://localhost:9000}
+      STRIPE_API_KEY: ${STRIPE_API_KEY}
+      STRIPE_CAPTURE: ${STRIPE_CAPTURE:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:?RESEND_FROM_EMAIL is required}
+      STORE_OWNER_EMAIL: ${STORE_OWNER_EMAIL}
+      RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+    volumes:
+      - medusa_static:/app/.medusa/server/static
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-9000}:9000"
+    networks:
+      - vi-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: ${BACKEND_MEMORY_LIMIT:-1G}
+          cpus: '${BACKEND_CPU_LIMIT:-1.5}'
+
+networks:
+  vi-network:
+    external: true
+    name: vi-network
+
+volumes:
+  medusa_static:
+    name: ${STORE_NAME:-vi-commerce}-static
+    driver: local

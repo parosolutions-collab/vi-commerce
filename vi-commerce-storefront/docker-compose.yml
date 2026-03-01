@@ -1,0 +1,52 @@
+
+# Storefront app stack (per-store deployment)
+# Uses shared network and connects to backend container
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+    compress: "true"
+
+services:
+  storefront:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:8000}
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL:-http://localhost:9000}
+        NEXT_PUBLIC_STRIPE_KEY: ${NEXT_PUBLIC_STRIPE_KEY}
+        MEDUSA_BACKEND_URL: http://host.docker.internal:${BACKEND_PORT:-9000}
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    image: ${STORE_NAME:-vi-commerce}-storefront:prod
+    container_name: ${STORE_NAME:-vi-commerce}-storefront
+    restart: always
+    logging: *default-logging
+    environment:
+      MEDUSA_BACKEND_URL: http://${STORE_NAME:-vi-commerce}-backend:9000
+      RECAPTCHA_SITE_KEY: ${RECAPTCHA_SITE_KEY}
+    ports:
+      - "127.0.0.1:${STOREFRONT_PORT:-8000}:8000"
+    networks:
+      - vi-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: ${STOREFRONT_MEMORY_LIMIT:-768M}
+          cpus: '${STOREFRONT_CPU_LIMIT:-1.0}'
+
+networks:
+  vi-network:
+    external: true
+    name: vi-network

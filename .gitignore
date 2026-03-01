@@ -1,0 +1,84 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+package-lock.json
+pnpm-lock.yaml
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# Environment / secrets
+.env
+.env.local
+.env.production
+.env.test
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Build / runtime outputs
+dist/
+build/
+.cache/
+.next/
+out/
+coverage/
+uploads/
+.medusa
+medusa-db.sql
+medusa-config.js.map
+*.tsbuildinfo
+
+# Data / state
+postgres-data/
+postgres_data/
+backend_uploads/
+*.db
+*.sqlite
+*.sqlite3
+dump.rdb
+
+# Test outputs
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth
+.nyc_output/
+*.lcov
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.swp
+.swo
+*~
+
+# Misc tooling
+.swc
+*.pem
+.turbo
+.vercel
+.claude/
+*.claude.md
