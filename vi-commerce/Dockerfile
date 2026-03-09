@@ -1,4 +1,4 @@
-FROM node:20.20.0-alpine AS builder
+FROM node:20.20.1-alpine AS builder
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 
@@ -10,7 +10,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm medusa build
 
-FROM node:20.20.0-alpine AS production
+FROM node:20.20.1-alpine AS production
 WORKDIR /app
 
 RUN apk add --no-cache curl postgresql-client su-exec
