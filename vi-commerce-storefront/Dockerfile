@@ -1,4 +1,4 @@
-FROM node:20.20.0-alpine AS builder
+FROM node:20.20.2-alpine AS builder
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
@@ -24,7 +24,7 @@ ENV MEDUSA_BACKEND_URL=$MEDUSA_BACKEND_URL
 RUN pnpm build
 
 
-FROM node:20.20.0-alpine AS production
+FROM node:20.20.2-alpine AS production
 WORKDIR /app
 
 ENV NODE_ENV=production
